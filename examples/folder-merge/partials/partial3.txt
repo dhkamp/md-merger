@@ -1,0 +1,3 @@
+Partial 3
+
+This the content of a regular text file

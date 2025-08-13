@@ -15,25 +15,34 @@ var (
 )
 
 func GetContent(partials []string, baseDir string) map[string]string {
+	var content []byte
+	var readErr error
+
 	partialContents := make(map[string]string)
 
-	for i := 0; i < len(partials); i++ {
+	for i := range len(partials) {
 		partial := partials[i]
-		partialPath := path.Join(baseDir, partial)
-		contentBuff, err := reader.ReadFile(partialPath)
-		if err != nil {
-			// TODO: handle
-			fmt.Println(err)
+
+		if strings.Contains(partial, "*") {
+			content, readErr = reader.ReadDir(path.Join(baseDir, strings.Replace(partial, "*", "", -1)), []string{".md", ".txt"})
 		} else {
-			mdcontent := updateMDContents(string(contentBuff), path.Dir(partial))
+			content, readErr = reader.ReadFile(path.Join(baseDir, partial))
+		}
+
+		if readErr != nil {
+			// TODO: handle
+			fmt.Println(readErr)
+		} else {
+			mdcontent := updateRelativeLinks(string(content), path.Dir(partial))
 			partialContents[partial] = mdcontent
 		}
+
 	}
 
 	return partialContents
 }
 
-func updateMDContents(content string, baseDir string) string {
+func updateRelativeLinks(content string, baseDir string) string {
 	var replaced []string
 	newContent := content
 	matches := relativeLinksRx.FindAllStringSubmatch(content, -1)
